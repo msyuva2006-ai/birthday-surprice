@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0a09">
+  <title>For Someone Special ❤️</title>
+
+  <!-- Optional visual libraries. The website still works if one fails to load. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@700,500,400&f[]=playfair-display@700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-color: #0c0a09;
+      --primary-color: #f43f5e;
+      --secondary-color: #ec4899;
+      --accent-glow: rgba(236, 72, 153, 0.5);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Satoshi', Arial, sans-serif;
+      background: var(--bg-color);
+      color: #f9fafb;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    #aurora-background {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: .65;
+      background:
+        radial-gradient(at 20% 20%, hsla(333,70%,55%,.4) 0, transparent 50%),
+        radial-gradient(at 80% 20%, hsla(282,82%,54%,.3) 0, transparent 50%),
+        radial-gradient(at 20% 80%, hsla(210,89%,60%,.3) 0, transparent 50%),
+        radial-gradient(at 80% 80%, hsla(35,90%,60%,.3) 0, transparent 50%);
+      animation: aurora-flow 20s infinite linear;
+    }
+
+    @keyframes aurora-flow {
+      0% { transform: rotate(0deg) scale(1.2); }
+      50% { transform: rotate(180deg) scale(1.3); }
+      100% { transform: rotate(360deg) scale(1.2); }
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #app {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 5rem 1rem 5rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    #progress-track {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(80%, 380px);
+      height: 5px;
+      background: rgba(255,255,255,.12);
+      border-radius: 99px;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    #progress-bar {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--secondary-color), var(--primary-color));
+      border-radius: 99px;
+      transition: width .5s ease;
+    }
+
+    #step-container {
+      width: 100%;
+      max-width: 800px;
+      position: relative;
+      min-height: 420px;
+    }
+
+    .step {
+      display: none;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(26,26,26,.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 1.25rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,.3);
+      padding: 2rem;
+      text-align: center;
+      animation: step-enter .55s ease both;
+    }
+
+    .step.active { display: block; }
+
+    @keyframes step-enter {
+      from { opacity: 0; transform: translateY(18px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .anim-child { opacity: 1; }
+
+    .btn {
+      display: inline-block;
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      color: white;
+      background: linear-gradient(90deg, var(--secondary-color), var(--primary-color));
+      transition: transform .25s ease, box-shadow .25s ease;
+      box-shadow: 0 0 20px rgba(236,72,153,.3);
+    }
+
+    .btn:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 0 35px var(--accent-glow);
+    }
+
+    .btn:active { transform: scale(.98); }
+
+    .text-gradient {
+      font-family: 'Playfair Display', Georgia, serif;
+      background: linear-gradient(90deg, #f9a8d4, #f472b6, #fff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .heart-beat {
+      animation: heartbeat 1.5s ease-in-out infinite;
+      filter: drop-shadow(0 0 12px var(--accent-glow));
+    }
+
+    @keyframes heartbeat {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      text-align: left;
+    }
+
+    .bento-item {
+      background: rgba(255,255,255,.055);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      transition: transform .25s ease, background .25s ease;
+    }
+
+    .bento-item:hover {
+      transform: translateY(-5px);
+      background: rgba(255,255,255,.1);
+    }
+
+    .bento-item-1, .bento-item-3 { grid-column: span 2; }
+
+    #polaroid-inner {
+      max-width: 390px;
+      margin: 0 auto;
+      padding: 1rem 1rem 2.5rem;
+      background: white;
+      color: #292524;
+      border-radius: .6rem;
+      box-shadow: 0 18px 35px rgba(0,0,0,.35);
+      transform: rotate(-2deg);
+      transition: transform .3s ease;
+    }
+
+    #polaroid-inner:hover { transform: rotate(0) scale(1.02); }
+
+    #polaroid-inner img {
+      display: block;
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      border-radius: .2rem;
+    }
+
+    #music-toggle {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 50;
+      padding: 11px 16px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      background: rgba(30,20,35,.85);
+      color: white;
+      font: 600 14px 'Satoshi', Arial, sans-serif;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0,0,0,.25);
+    }
+
+    #final-wish {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .8s ease, transform .8s ease;
+    }
+
+    #final-wish.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .muted-note { color: #a8a29e; }
+
+    @media (max-width: 700px) {
+      #app { padding: 4.5rem .85rem 5rem; }
+      #step-container { min-height: 0; }
+      .step { padding: 1.4rem 1rem; }
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-item-1, .bento-item-3 { grid-column: span 1; }
+      .step h1, .step h2 { line-height: 1.15; }
+      #polaroid-inner img { height: 190px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <audio id="friendship-music" src="friendship-song.mp3" loop preload="auto"></audio>
+
+  <button id="music-toggle" type="button" aria-label="Play background music">
+    ♪ Play music
+  </button>
+
+  <div id="aurora-background"></div>
+  <div id="canvas-container" aria-hidden="true"></div>
+
+  <div id="progress-track" aria-label="Birthday surprise progress">
+    <div id="progress-bar"></div>
+  </div>
+
+  <main id="app">
+    <div id="step-container">
+
+      <section id="step1" class="step active">
+        <div class="anim-child text-7xl mb-6 heart-beat">❤️</div>
+        <h1 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-4">Hey Beautiful,</h1>
+        <p class="anim-child text-gray-300 mb-8 text-lg">
+          Unakkaaga oru chinna azhagaana world-ah create pannirukken… ❤️✨
+          Un special day-ah innum konjam magical-ah, unforgettable-ah maatha dhaan indha little world! 🥹💗
+        </p>
+        <button id="start-btn" class="anim-child btn text-white py-3 px-10 rounded-full">Let's Begin</button>
+      </section>
+
+      <section id="step2" class="step">
+        <div class="anim-child text-7xl mb-4">🎉</div>
+        <h2 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-4">Happy Birthday muyal eey !</h2>
+        <p class="anim-child text-gray-300 mb-8 text-lg">
+          Another year of you making the world brighter. Your existence is a gift, and I'm so lucky to witness it.
+        </p>
+        <button id="next-btn-2" class="anim-child btn text-white py-3 px-10 rounded-full">There's more...</button>
+      </section>
+
+      <section id="step3" class="step">
+        <h2 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-8">A Few Things I Adore About You</h2>
+        <div class="bento-grid">
+          <div class="anim-child bento-item bento-item-1">
+            <h3 class="text-2xl font-bold text-pink-300 mb-2">✨ Your Unmatched Kindness</h3>
+            <p class="text-gray-300">Ellaar kittayum nee kaattura andha genuine care-um, warmth-um romba rare…🥹✨.</p>
+          </div>
+          <div class="anim-child bento-item">
+            <h3 class="text-2xl font-bold text-pink-300 mb-2">😊 That Smile</h3>
+            <p class="text-gray-300">naa unn kuda illai nalum nii sandhosam ma sirichu kettea irukanum .</p>
+          </div>
+          <div class="anim-child bento-item bento-item-3">
+            <h3 class="text-2xl font-bold text-pink-300 mb-2">🌟 Your Radiant Spirit</h3>
+            <p class="text-gray-300">Your passion for life is infectious. Being around you makes everything feel more exciting and possible.</p>
+          </div>
+        </div>
+        <button id="next-btn-3" class="anim-child btn text-white py-3 px-10 rounded-full mt-8">Remember this?</button>
+      </section>
+
+      <section id="step4" class="step">
+        <h2 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-6">That One Time...</h2>
+        <div id="polaroid" class="anim-child mb-6">
+          <div id="polaroid-inner">
+            <img src="https://static.vecteezy.com/system/resources/previews/039/380/931/non_2x/cute-cartoon-couple-in-love-valentine-s-day-illustration-vector.jpg" alt="A special memory">
+            <p class="text-center font-semibold mt-4 text-lg italic">Our favorite memory.</p>
+          </div>
+        </div>
+        <p class="anim-child text-gray-300 mb-8 text-lg">
+          Every moment with you feels like a scene from a movie I'd watch on repeat.
+        </p>
+        <button id="next-btn-4" class="anim-child btn text-white py-3 px-10 rounded-full">One last thing...</button>
+      </section>
+
+      <section id="step5" class="step">
+        <div class="anim-child text-7xl mb-4">🎂</div>
+        <h2 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-4">My Wish For You</h2>
+        <p class="anim-child text-gray-300 mb-8 text-lg">
+          May the next year bring you all the love, success, and pure happiness you so rightfully deserve.
+          May your dreams soar higher than ever.
+        </p>
+        <div class="min-h-20 flex items-center justify-center">
+          <p id="final-wish" class="font-bold text-xl text-pink-300">Happy Birthday, enn chella magale 🐇❤️</p>
+        </div>
+        <button id="confetti-btn" class="anim-child btn text-white py-3 px-10 rounded-full">Celebrate!</button>
+        <footer class="anim-child mt-10 text-gray-500 text-sm">Crafted with 🐇❤️ and code, just for you.</footer>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const totalSteps = 5;
+      let currentStep = 1;
+
+      const steps = Array.from(document.querySelectorAll('.step'));
+      const progressBar = document.getElementById('progress-bar');
+      const music = document.getElementById('friendship-music');
+      const musicToggle = document.getElementById('music-toggle');
+      const confettiBtn = document.getElementById('confetti-btn');
+      const finalWish = document.getElementById('final-wish');
+
+      function updateProgressBar() {
+        const progress = ((currentStep - 1) / (totalSteps - 1)) * 100;
+        progressBar.style.width = progress + '%';
+      }
+
+      function showStep(stepNumber) {
+        currentStep = Math.max(1, Math.min(totalSteps, stepNumber));
+
+        steps.forEach(function (step) {
+          step.classList.remove('active');
+        });
+
+        const nextStep = document.getElementById('step' + currentStep);
+        if (nextStep) {
+          nextStep.classList.add('active');
+
+          const children = nextStep.querySelectorAll('.anim-child');
+          if (window.gsap) {
+            try {
+              gsap.fromTo(children,
+                { opacity: 0, y: 24 },
+                { opacity: 1, y: 0, duration: 0.65, ease: 'power2.out', stagger: 0.12, delay: 0.15 }
+              );
+            } catch (error) {
+              children.forEach(function (child) {
+                child.style.opacity = '1';
+                child.style.transform = 'none';
+              });
+            }
+          } else {
+            children.forEach(function (child) {
+              child.style.opacity = '1';
+              child.style.transform = 'none';
+            });
+          }
+        }
+
+        updateProgressBar();
+      }
+
+      async function startFriendshipMusic() {
+        try {
+          await music.play();
+          musicToggle.textContent = '♫ Pause music';
+          musicToggle.setAttribute('aria-label', 'Pause background music');
+        } catch (error) {
+          musicToggle.textContent = '♪ Play music';
+          musicToggle.setAttribute('aria-label', 'Play background music');
+        }
+      }
+
+      musicToggle.addEventListener('click', async function () {
+        if (music.paused) {
+          await startFriendshipMusic();
+        } else {
+          music.pause();
+          musicToggle.textContent = '♪ Play music';
+          musicToggle.setAttribute('aria-label', 'Play background music');
+        }
+      });
+
+      document.getElementById('start-btn').addEventListener('click', function () {
+        startFriendshipMusic();
+        showStep(2);
+      });
+
+      document.getElementById('next-btn-2').addEventListener('click', function () {
+        showStep(3);
+      });
+
+      document.getElementById('next-btn-3').addEventListener('click', function () {
+        showStep(4);
+      });
+
+      document.getElementById('next-btn-4').addEventListener('click', function () {
+        showStep(5);
+      });
+
+      confettiBtn.addEventListener('click', function () {
+        confettiBtn.disabled = true;
+        confettiBtn.style.opacity = '.45';
+        finalWish.classList.add('visible');
+
+        if (typeof window.confetti === 'function') {
+          const duration = 4500;
+          const end = Date.now() + duration;
+
+          (function frame() {
+            window.confetti({
+              particleCount: 5,
+              angle: 60,
+              spread: 65,
+              origin: { x: 0 },
+              colors: ['#ec4899', '#f9a8d4', '#f43f5e', '#ffffff']
+            });
+            window.confetti({
+              particleCount: 5,
+              angle: 120,
+              spread: 65,
+              origin: { x: 1 },
+              colors: ['#ec4899', '#f9a8d4', '#f43f5e', '#ffffff']
+            });
+            if (Date.now() < end) {
+              window.requestAnimationFrame(frame);
+            }
+          }());
+        }
+      });
+
+      // Optional Three.js background. A WebGL/CDN problem must never hide the birthday content.
+      function initThreeJS() {
+        if (!window.THREE) return;
+
+        const container = document.getElementById('canvas-container');
+        let scene, camera, renderer;
+        const hearts = [];
+
+        try {
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+          camera.position.z = 30;
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          container.appendChild(renderer.domElement);
+
+          scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+          const light = new THREE.DirectionalLight(0xffffff, 1.5);
+          light.position.set(5, 10, 7);
+          scene.add(light);
+
+          const shape = new THREE.Shape();
+          shape.moveTo(25, 25);
+          shape.bezierCurveTo(25, 25, 20, 0, 0, 0);
+          shape.bezierCurveTo(-30, 0, -30, 35, -30, 35);
+          shape.bezierCurveTo(-30, 55, -10, 77, 25, 95);
+          shape.bezierCurveTo(60, 77, 80, 55, 80, 35);
+          shape.bezierCurveTo(80, 35, 80, 0, 50, 0);
+          shape.bezierCurveTo(35, 0, 25, 25, 25, 25);
+
+          const geometry = new THREE.ExtrudeGeometry(shape, {
+            depth: 8, bevelEnabled: true, bevelSegments: 2, steps: 2,
+            bevelSize: 1, bevelThickness: 1
+          });
+          const colors = [0xfc94af, 0xff7892, 0xf75373, 0xec4899];
+
+          for (let i = 0; i < 20; i++) {
+            const material = new THREE.MeshPhongMaterial({
+              color: colors[Math.floor(Math.random() * colors.length)],
+              emissive: 0x111111,
+              shininess: 100,
+              specular: 0xffffff,
+              transparent: true,
+              opacity: 0.7
+            });
+            const heart = new THREE.Mesh(geometry, material);
+            const scale = Math.random() * 0.04 + 0.02;
+            heart.scale.set(scale, scale, scale);
+            heart.position.set(
+              (Math.random() - 0.5) * 60,
+              (Math.random() - 0.5) * 60,
+              (Math.random() - 0.5) * 20
+            );
+            heart.userData = {
+              originalY: heart.position.y,
+              speedX: (Math.random() - 0.5) * 0.01,
+              speedY: (Math.random() - 0.5) * 0.01,
+              floatDistance: Math.random() * 2 + 1
+            };
+            hearts.push(heart);
+            scene.add(heart);
+          }
+
+          function resize() {
+            if (!renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          }
+
+          window.addEventListener('resize', resize);
+
+          function animate() {
+            window.requestAnimationFrame(animate);
+            const time = Date.now() * 0.0005;
+            hearts.forEach(function (heart) {
+              heart.rotation.x += heart.userData.speedX;
+              heart.rotation.y += heart.userData.speedY;
+              heart.position.y = heart.userData.originalY +
+                Math.sin(time + heart.position.x) * heart.userData.floatDistance;
+            });
+            renderer.render(scene, camera);
+          }
+
+          animate();
+        } catch (error) {
+          // Keep the CSS background and birthday steps working if WebGL is unavailable.
+          container.innerHTML = '';
+          console.warn('3D background unavailable:', error);
+        }
+      }
+
+      // Reveal the first screen before attempting optional visual effects.
+      showStep(1);
+
+      // Start the optional 3D scene after the page is already usable.
+      try {
+        initThreeJS();
+      } catch (error) {
+        console.warn('3D background could not start:', error);
+      }
+    });
+  </script>
+</body>
+</html>
